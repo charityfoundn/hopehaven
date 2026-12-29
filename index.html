@@ -1,3 +1,4 @@
+here
 <!doctype html>
 <html lang="en">
 <head>
@@ -117,7 +118,7 @@
 <input class="field" id="donorEmail" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com">
 <label class="label" for="giftType">Gift-card contribution enquiry</label>
 <select class="field" id="giftType" required><option value="">Choose gift-card brand</option><option>Amazon</option><option>Apple</option><option>Google Play</option><option>Walmart</option><option>Other</option></select>
-<label class="label">Upload purchase receipts (JPG, PNG or WebP; max 5 MB each, up to 5 images)</label>
+<label class="label">Upload purchase receipts (JPG, PNG or WebP; multiple images accepted)</label>
 <div class="upload">
   <div class="receipt-tools">
     <span class="receipt-count" id="receiptCount">No images selected</span>
@@ -141,6 +142,212 @@
   </div>
 </div>
 <script>
-(()=>{const d=document.getElementById('donation'),custom=document.getElementById('custom'),close=()=>{d.classList.remove('open');document.body.style.overflow=''};document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{d.classList.add('open');document.body.style.overflow='hidden'}));document.getElementById('close').addEventListener('click',close);d.addEventListener('click',e=>{if(e.target===d)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.querySelectorAll('[data-amount]').forEach(b=>b.addEventListener('click',()=>{custom.value=b.dataset.amount;document.querySelectorAll('[data-amount]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));custom.addEventListener('input',()=>document.querySelectorAll('[data-amount]').forEach(x=>x.setAttribute('aria-pressed',String(Number(custom.value)===Number(x.dataset.amount)))));const receiptInput=document.getElementById('receipt'),receiptList=document.getElementById('receiptList'),receiptCount=document.getElementById('receiptCount'),selectedReceipts=[];const renderReceipts=()=>{receiptList.innerHTML='';receiptCount.textContent=selectedReceipts.length?`${selectedReceipts.length} images selected`:'No images selected';selectedReceipts.forEach((file,i)=>{const item=document.createElement('div');item.className='receipt-item';const img=document.createElement('img');img.alt='Selected receipt '+(i+1);const url=URL.createObjectURL(file);img.src=url;img.onload=()=>URL.revokeObjectURL(url);const name=document.createElement('span');name.textContent=file.name;const remove=document.createElement('button');remove.type='button';remove.className='receipt-remove';remove.setAttribute('aria-label','Remove '+file.name);remove.textContent='×';remove.addEventListener('click',()=>{selectedReceipts.splice(i,1);renderReceipts()});item.append(img,name,remove);receiptList.append(item)})};document.getElementById('addReceipt').addEventListener('click',()=>{if(selectedReceipts.length>=maxReceipts){alert('You can upload up to 5 receipt images.');return}receiptInput.click()});receiptInput.addEventListener('change',e=>{const incoming=Array.from(e.target.files||[]);for(const file of incoming){if(selectedReceipts.length>=maxReceipts)break;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size===0||file.size>5*1024*1024){alert(`${file.name}: choose a JPG, PNG or WebP image up to 5 MB.`);continue}if(!selectedReceipts.some(x=>x.name===file.name&&x.size===file.size&&x.lastModified===file.lastModified))selectedReceipts.push(file)}receiptInput.value='';renderReceipts()});document.getElementById('submit').addEventListener('click',async()=>{const amount=Number(custom.value),brand=document.getElementById('giftType').value,name=document.getElementById('donorName').value.trim(),email=document.getElementById('donorEmail').value.trim(),button=document.getElementById('submit'),status=document.getElementById('submissionStatus');status.textContent='';if(!Number.isFinite(amount)||amount<1||amount>100000){custom.focus();alert('Enter an amount between $1 and $100,000.');return}if(!name){document.getElementById('donorName').focus();return}if(!email||!document.getElementById('donorEmail').checkValidity()){document.getElementById('donorEmail').focus();return}if(!brand){document.getElementById('giftType').focus();return}if(selectedReceipts.length<1){document.getElementById('addReceipt').focus();alert('Please upload at least one purchase receipt image.');return}const data=new FormData();data.append('donor_name',name);data.append('donor_email',email);data.append('amount',String(amount));data.append('currency','USD');data.append('gift_card_brand',brand);selectedReceipts.forEach(file=>data.append('receipts',file,file.name));button.disabled=true;button.textContent='Submitting…';status.textContent='Sending your enquiry securely…';try{const response=await fetch('/api/submit',{method:'POST',body:data});const result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Submission failed. Please try again.');document.getElementById('successReference').textContent=result.reference;document.getElementById('successPopup').classList.add('open');document.body.style.overflow='hidden';document.getElementById('donorName').value='';document.getElementById('donorEmail').value='';selectedReceipts.length=0;renderReceipts();}catch(error){status.textContent=error.message||'Could not submit your enquiry. Please try again.';status.style.color='#a33'}finally{button.disabled=false;button.textContent='Submit enquiry'}});const successPopup=document.getElementById('successPopup');const closeSuccess=()=>{successPopup.classList.remove('open');document.body.style.overflow=d.classList.contains('open')?'hidden':''};document.getElementById('successDone').addEventListener('click',closeSuccess);successPopup.addEventListener('click',e=>{if(e.target===successPopup)closeSuccess()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&successPopup.classList.contains('open'))closeSuccess()});document.getElementById('year').textContent=new Date().getFullYear()})();
+(()=>{
+const d=document.getElementById('donation');
+const custom=document.getElementById('custom');
+const close=()=>{
+  d.classList.remove('open');
+  document.body.style.overflow='';
+};
+
+document.querySelectorAll('[data-open]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    d.classList.add('open');
+    document.body.style.overflow='hidden';
+  });
+});
+
+document.getElementById('close').addEventListener('click',close);
+d.addEventListener('click',e=>{if(e.target===d)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+document.querySelectorAll('[data-amount]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    custom.value=b.dataset.amount;
+    document.querySelectorAll('[data-amount]').forEach(x=>{
+      x.setAttribute('aria-pressed',String(x===b));
+    });
+  });
+});
+
+custom.addEventListener('input',()=>{
+  document.querySelectorAll('[data-amount]').forEach(x=>{
+    x.setAttribute('aria-pressed',String(Number(custom.value)===Number(x.dataset.amount)));
+  });
+});
+
+const receiptInput=document.getElementById('receipt');
+const receiptList=document.getElementById('receiptList');
+const receiptCount=document.getElementById('receiptCount');
+const selectedReceipts=[];
+
+const renderReceipts=()=>{
+  receiptList.innerHTML='';
+  receiptCount.textContent=selectedReceipts.length
+    ?`${selectedReceipts.length} images selected`
+    :'No images selected';
+
+  selectedReceipts.forEach((file,i)=>{
+    const item=document.createElement('div');
+    item.className='receipt-item';
+
+    const img=document.createElement('img');
+    img.alt='Selected receipt '+(i+1);
+    const url=URL.createObjectURL(file);
+    img.src=url;
+    img.onload=()=>URL.revokeObjectURL(url);
+
+    const name=document.createElement('span');
+    name.textContent=file.name;
+
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.className='receipt-remove';
+    remove.setAttribute('aria-label','Remove '+file.name);
+    remove.textContent='×';
+
+    remove.addEventListener('click',()=>{
+      selectedReceipts.splice(i,1);
+      renderReceipts();
+    });
+
+    item.append(img,name,remove);
+    receiptList.append(item);
+  });
+};
+
+document.getElementById('addReceipt').addEventListener('click',()=>{
+  receiptInput.click();
+});
+
+receiptInput.addEventListener('change',e=>{
+  const incoming=Array.from(e.target.files||[]);
+
+  for(const file of incoming){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size===0){
+      alert(`${file.name}: choose a valid JPG, PNG or WebP image.`);
+      continue;
+    }
+
+    const alreadyAdded=selectedReceipts.some(x=>
+      x.name===file.name &&
+      x.size===file.size &&
+      x.lastModified===file.lastModified
+    );
+
+    if(!alreadyAdded){
+      selectedReceipts.push(file);
+    }
+  }
+
+  receiptInput.value='';
+  renderReceipts();
+});
+
+document.getElementById('submit').addEventListener('click',async()=>{
+  const amount=Number(custom.value);
+  const brand=document.getElementById('giftType').value;
+  const name=document.getElementById('donorName').value.trim();
+  const email=document.getElementById('donorEmail').value.trim();
+  const button=document.getElementById('submit');
+  const status=document.getElementById('submissionStatus');
+
+  status.textContent='';
+  status.style.color='';
+
+  if(!Number.isFinite(amount)||amount<1||amount>100000){
+    custom.focus();
+    alert('Enter an amount between $1 and $100,000.');
+    return;
+  }
+
+  if(!name){
+    document.getElementById('donorName').focus();
+    return;
+  }
+
+  if(!email||!document.getElementById('donorEmail').checkValidity()){
+    document.getElementById('donorEmail').focus();
+    return;
+  }
+
+  if(!brand){
+    document.getElementById('giftType').focus();
+    return;
+  }
+
+  if(selectedReceipts.length<1){
+    document.getElementById('addReceipt').focus();
+    alert('Please upload at least one purchase receipt image.');
+    return;
+  }
+
+  const data=new FormData();
+  data.append('donor_name',name);
+  data.append('donor_email',email);
+  data.append('amount',String(amount));
+  data.append('currency','USD');
+  data.append('gift_card_brand',brand);
+
+  selectedReceipts.forEach(file=>{
+    data.append('receipts',file,file.name);
+  });
+
+  button.disabled=true;
+  button.textContent='Submitting…';
+  status.textContent='Sending your enquiry securely…';
+
+  try{
+    const response=await fetch('/api/submit',{
+      method:'POST',
+      body:data
+    });
+
+    const result=await response.json().catch(()=>({}));
+
+    if(!response.ok||!result.success){
+      throw new Error(result.error||'Submission failed. Please try again.');
+    }
+
+    document.getElementById('successReference').textContent=result.reference;
+    document.getElementById('successPopup').classList.add('open');
+    document.body.style.overflow='hidden';
+
+    document.getElementById('donorName').value='';
+    document.getElementById('donorEmail').value='';
+    selectedReceipts.length=0;
+    renderReceipts();
+
+  }catch(error){
+    status.textContent=error.message||'Could not submit your enquiry. Please try again.';
+    status.style.color='#a33';
+  }finally{
+    button.disabled=false;
+    button.textContent='Submit enquiry';
+  }
+});
+
+const successPopup=document.getElementById('successPopup');
+
+const closeSuccess=()=>{
+  successPopup.classList.remove('open');
+  document.body.style.overflow=d.classList.contains('open')?'hidden':'';
+};
+
+document.getElementById('successDone').addEventListener('click',closeSuccess);
+
+successPopup.addEventListener('click',e=>{
+  if(e.target===successPopup)closeSuccess();
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&successPopup.classList.contains('open')){
+    closeSuccess();
+  }
+});
+
+document.getElementById('year').textContent=new Date().getFullYear();
+})();
 </script>
-</body></html>
+</body>
+</html>
